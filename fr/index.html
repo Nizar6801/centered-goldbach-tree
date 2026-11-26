@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbre global des premiers</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : une bande d'en-tête sobre, puis le graphe en pleine largeur, défilable, et un panneau de lecture du nœud choisi. */
+:root {
+  --fond: #f7f7f4; --surface: #ffffff; --encre: #1d1d1b; --encre-2: #55544f; --discret: #8b8a84;
+  --trait: #c9c8c0; --grille: #e8e7e1; --bord: rgba(29,29,27,0.12);
+  --rouge: #d4372c; --vert: #1f9d55; --bleu: #2a6fdb; --jaune: #f2c700; --jaune-encre: #7d6600; --jaune-trait: #c99e00; --accent: #1d1d1b;
+  --texte: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --fond: #121211; --surface: #1b1b19; --encre: #efeee9; --encre-2: #bdbcb5; --discret: #85847e;
+  --trait: #4a4945; --grille: #262624; --bord: rgba(255,255,255,0.12);
+  --rouge: #f0574a; --vert: #34c071; --bleu: #5b93f0; --jaune: #f5d630; --jaune-encre: #f5d630; --jaune-trait: #e8c21c; --accent: #efeee9; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --fond: #121211; --surface: #1b1b19; --encre: #efeee9; --encre-2: #bdbcb5; --discret: #85847e;
+  --trait: #4a4945; --grille: #262624; --bord: rgba(255,255,255,0.12);
+  --rouge: #f0574a; --vert: #34c071; --bleu: #5b93f0; --jaune: #f5d630; --jaune-encre: #f5d630; --jaune-trait: #e8c21c; --accent: #efeee9; color-scheme: dark; }
+body { background: var(--fond); color: var(--encre); font: 15px/1.5 var(--texte); }
+.page { max-width: 1180px; margin: 0 auto; padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 16px; }
+h1 { font-size: 26px; font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+.intro { color: var(--encre-2); margin: 4px 0 0; max-width: 68ch; }
+.commandes { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.commandes label { font-size: 13px; color: var(--encre-2); display: flex; gap: 8px; align-items: center; }
+select, input { font: 14px var(--mono); color: var(--encre); background: var(--surface); border: 1px solid var(--bord);
+  border-radius: 6px; padding: 6px 8px; }
+input { width: 9ch; }
+input[type=checkbox] { width: auto; margin: 0; accent-color: var(--jaune-trait); }
+select:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--bleu); outline-offset: 2px; }
+.legende { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--encre-2); }
+.legende span { display: inline-flex; align-items: center; gap: 6px; }
+.legende i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); display: inline-block; }
+.chiffres { font: 13px var(--mono); color: var(--encre-2); font-variant-numeric: tabular-nums; }
+.cadre { background: var(--surface); border: 1px solid var(--bord); border-radius: 8px; overflow: auto; max-height: 78vh; }
+svg { display: block; }
+.axe line { stroke: var(--grille); }
+.axe text { fill: var(--discret); font: 11px var(--mono); }
+.ar { fill: none; stroke: var(--trait); stroke-width: 0.8; }
+.ar.v5 { stroke: var(--vert); stroke-width: 1.2; }
+.ar.v3 { stroke: var(--bleu); stroke-width: 1.4; }
+.nd { fill: var(--encre-2); }
+.nd.orph { fill: var(--rouge); }
+.nd.f5 { fill: var(--vert); }
+.nd.f3 { fill: var(--bleu); }
+.nd.sg { fill: var(--jaune); stroke: var(--jaune-encre); stroke-width: 0.6; }
+/* Lignées de Sophie Germain : arêtes entre deux premiers à chemin de Sophie Germain, et anneau autour de ces premiers */
+svg.lignees .ar.sgl { stroke: var(--jaune-trait); stroke-width: 2.2; stroke-linecap: round; }
+svg.lignees .nd.lig { stroke: var(--jaune-encre); stroke-width: 1.8; }
+/* Orphelins pères de lignée : point rouge cerclé d'or, arête en pointillés dorés vers le fils de la lignée */
+svg.lignees .ar.sgo { stroke: var(--jaune-trait); stroke-width: 2; stroke-dasharray: 5 3; }
+svg.lignees .nd.opl { stroke: var(--jaune-encre); stroke-width: 1.8; }
+.et { font: 9px var(--mono); fill: var(--encre-2); pointer-events: none; }
+.et.orph { fill: var(--rouge); font-weight: 500; }
+.et.feuille { font: 600 14px var(--mono); }
+.et.f5 { fill: var(--vert); } .et.f3 { fill: var(--bleu); } .et.sg { fill: var(--jaune-encre); }
+.cible { fill: transparent; cursor: pointer; }
+/* Sélection : le reste s'efface, l'arbre du nœud choisi ressort */
+svg.choix .ar, svg.choix .nd, svg.choix .et { opacity: 0.18; }
+svg.choix .on { opacity: 1; }
+svg.choix .ar.on { stroke: var(--accent); stroke-width: 1.3; }
+svg.choix .ar.on.v5 { stroke: var(--vert); } svg.choix .ar.on.v3 { stroke: var(--bleu); }
+svg.choix.lignees .ar.on.sgl { stroke: var(--jaune-trait); stroke-width: 2.4; }
+svg.choix.lignees .ar.on.sgo { stroke: var(--jaune-trait); stroke-width: 2.2; }
+svg.choix .ar.parent { opacity: 1; stroke: var(--rouge); stroke-dasharray: 4 3; stroke-width: 1.2; }
+svg.choix .nd.parent, svg.choix .et.parent { opacity: 1; }
+.sel { fill: none; stroke: var(--accent); stroke-width: 2; }
+.panneau { background: var(--surface); border: 1px solid var(--bord); border-radius: 8px; padding: 14px 16px;
+  display: grid; gap: 6px; font-size: 14px; }
+.panneau h2 { font: 600 17px var(--mono); margin: 0; }
+.panneau p { margin: 0; color: var(--encre-2); }
+.panneau .m { font-family: var(--mono); color: var(--encre); font-variant-numeric: tabular-nums; }
+.panneau .badge { display: inline-block; font: 500 12px var(--texte); padding: 1px 8px; border-radius: 99px;
+  color: var(--rouge); border: 1px solid var(--rouge); margin-left: 8px; vertical-align: 2px; }
+.panneau .badge.lig { color: var(--jaune-encre); border: 1.5px solid var(--jaune-trait); }
+.panneau .badge.sg { color: var(--jaune-encre); border-color: var(--jaune); background: color-mix(in srgb, var(--jaune) 18%, transparent); }
+.lien { color: var(--bleu); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; padding: 0; font: inherit; }
+@media (prefers-reduced-motion: no-preference) { .ar, .nd, .et { transition: opacity 0.2s; } }
+.langues { font-size: 13px; color: var(--encre-2); margin: 0 0 6px; display: flex; gap: 14px; flex-wrap: wrap; }
+.langues a { color: var(--bleu); }
+</style>
+
+<div class="page">
+  <header>
+    <p class="langues"><a href="../">English</a><span>Nizar Montacer · <a href="https://doi.org/10.5281/zenodo.24245673">article (Zenodo)</a></span></p>
+    <h1>Arbre global des premiers</h1>
+    <p class="intro">Tous les arbres de décomposition centrée réunis en un seul : chaque premier figure une fois, relié à ses deux fils v = q₁ + q₂ + 1. Il est placé sur la couche de sa hauteur dans son propre arbre, les feuilles 3 et 5 en bas. Les premiers de Sophie Germain (2p + 1 premier) sont en jaune ; ils ne sont jamais orphelins. Les lignées de Sophie Germain relient en doré les premiers qui descendent jusqu'à 5 en ne passant que par des premiers de Sophie Germain ; ils sont entourés d'un anneau. Un orphelin cerclé d'or a un fils dans une lignée, relié par des pointillés dorés. Touchez un premier pour faire ressortir son arbre et ses parents.</p>
+  </header>
+
+  <div class="commandes">
+    <label for="borne">Premiers jusqu'à
+      <select id="borne">
+        <option value="200">200</option>
+        <option value="500">500</option>
+        <option value="1000">1 000</option>
+        <option value="2000" selected>2 000</option>
+        <option value="5000">5 000</option>
+      </select>
+    </label>
+    <label for="cherche">Aller à
+      <input id="cherche" inputmode="numeric" placeholder="97" autocomplete="off">
+    </label>
+    <label for="lignees"><input type="checkbox" id="lignees" checked> Lignées de Sophie Germain</label>
+    <div class="legende" aria-label="Légende">
+      <span><i style="--c: var(--rouge)"></i>orphelin</span>
+      <span><i style="--c: var(--jaune); box-shadow: 0 0 0 0.6px var(--jaune-encre)"></i>Sophie Germain</span>
+      <span><i style="--c: var(--jaune); box-shadow: 0 0 0 1.8px var(--jaune-encre); width: 18px; height: 3px; border-radius: 2px; background: var(--jaune-trait)"></i>lignée de Sophie Germain</span>
+      <span><i style="--c: var(--rouge); box-shadow: 0 0 0 1.8px var(--jaune-encre)"></i>orphelin père de lignée</span>
+      <span><i style="--c: var(--vert)"></i>feuille 5</span>
+      <span><i style="--c: var(--bleu)"></i>feuille 3</span>
+      <span><i style="--c: var(--encre-2)"></i>autre premier</span>
+    </div>
+  </div>
+  <div class="chiffres" id="chiffres"></div>
+
+  <div class="cadre" id="cadre"><svg id="graphe" role="img" aria-label="Arbre global des premiers"></svg></div>
+
+  <div class="panneau" id="panneau" aria-live="polite"></div>
+</div>
+
+<script>
+const fmt = n => n.toLocaleString("fr-FR");
+let donnees = null, choisi = null;
+
+function calculer(N) {
+  const MAX = 4 * N;                                       // parents cherchés jusqu'à 4N : statut d'orphelin sûr
+  const CRIBLE = 2 * MAX + 1;                               // pour tester 2p + 1 jusqu'à p = 4N
+  const compose = new Uint8Array(CRIBLE + 1); compose[0] = compose[1] = 1;
+  for (let i = 2; i * i <= CRIBLE; i++) if (!compose[i]) for (let j = i * i; j <= CRIBLE; j += i) compose[j] = 1;
+  const premier = x => x >= 2 && !compose[x];
+  const fils = new Map(), L = new Map(), parents = new Map();
+  for (let v = 7; v <= MAX; v += 2) {
+    if (!premier(v)) continue;
+    const M = (v - 1) / 2;
+    for (let l = 0; l <= M - 3; l++) if (premier(M - l) && premier(M + l)) {
+      fils.set(v, [M - l, M + l]); L.set(v, l);
+      for (const q of new Set([M - l, M + l])) { if (!parents.has(q)) parents.set(q, []); parents.get(q).push(v); }
+      break;
+    }
+  }
+  const noeuds = []; for (let v = 3; v <= N; v += 2) if (premier(v)) noeuds.push(v);
+  const orphelin = v => v >= 7 && !parents.has(v);
+  const sophie = v => premier(2 * v + 1);
+  // Chemins de Sophie Germain : v de Sophie Germain, et 3 ou 5, ou un fils qui en a un. nbChemins compte les chemins jusqu'à 5.
+  const nbChemins = new Map([[3, 1], [5, 1]]);
+  for (let v = 7; v <= MAX; v += 2) if (fils.has(v) && sophie(v)) {
+    const n = [...new Set(fils.get(v))].reduce((t, q) => t + (nbChemins.get(q) ?? 0), 0);
+    if (n) nbChemins.set(v, n);
+  }
+  const lignee = v => nbChemins.has(v);
+  const pointe = v => lignee(v) && !(parents.get(v) ?? []).some(lignee);
+  const pereLignee = v => orphelin(v) && fils.has(v) && fils.get(v).some(lignee);
+  const hauteur = new Map([[3, 0], [5, 0]]);
+  for (const v of noeuds) if (v > 5) { const [a, b] = fils.get(v); hauteur.set(v, 1 + Math.max(hauteur.get(a), hauteur.get(b))); }
+  const hmax = Math.max(...hauteur.values());
+  const couches = Array.from({ length: hmax + 1 }, () => []);
+  for (const v of noeuds) couches[hauteur.get(v)].push(v);
+  // Disposition : chaque nœud vise la position moyenne de ses fils, avec un écart minimal dans sa couche
+  const etiquettes = N <= 600, ECART = etiquettes ? 26 : N <= 2000 ? 11 : 8;
+  const x = new Map([[3, -40], [5, 40]]);
+  for (let h = 1; h <= hmax; h++) {
+    const vise = new Map(couches[h].map(v => [v, (x.get(fils.get(v)[0]) + x.get(fils.get(v)[1])) / 2]));
+    const ordre = [...couches[h]].sort((a, b) => vise.get(a) - vise.get(b) || a - b);
+    const pos = []; ordre.forEach((v, i) => pos.push(i ? Math.max(vise.get(v), pos[i - 1] + ECART) : vise.get(v)));
+    const d = ordre.reduce((s, v, i) => s + vise.get(v) - pos[i], 0) / ordre.length;
+    ordre.forEach((v, i) => x.set(v, pos[i] + d));
+  }
+  return { N, noeuds, fils, L, parents, orphelin, sophie, nbChemins, lignee, pointe, pereLignee, hauteur, hmax, x, etiquettes };
+}
+
+function dessiner() {
+  const { N, noeuds, fils, orphelin, sophie, lignee, pointe, pereLignee, hauteur, hmax, x, etiquettes } = donnees;
+  const xs = noeuds.map(v => x.get(v)), xmin = Math.min(...xs), xmax = Math.max(...xs);
+  const G = 64, D = 40, H = 34, B = 36, ETAGE = etiquettes ? 78 : 66;
+  const larg = Math.max(document.getElementById("cadre").clientWidth - 2, xmax - xmin + G + D);
+  const haut = H + B + ETAGE * hmax;
+  const X = v => (G + x.get(v) - xmin + (larg - G - D - (xmax - xmin)) / 2).toFixed(1);
+  const Y = v => (H + (hmax - hauteur.get(v)) * ETAGE).toFixed(1);
+  const r = v => v <= 5 ? 9 : orphelin(v) || sophie(v) ? 3.8 : etiquettes ? 3 : 2.2;
+  const classe = v => v === 5 ? "f5" : v === 3 ? "f3" : orphelin(v) ? "orph" : sophie(v) ? "sg" : "";
+  const s = [];
+  s.push('<g class="axe">');
+  for (let h = 0; h <= hmax; h++) { const y = (H + (hmax - h) * ETAGE).toFixed(1); s.push(`<line x1="${G - 8}" y1="${y}" x2="${larg - 8}" y2="${y}"/><text x="${G - 14}" y="${y}" text-anchor="end" dominant-baseline="middle">h = ${h}</text>`); }
+  s.push('</g><g>');
+  for (const v of noeuds) {
+    if (v <= 5) continue;
+    for (const q of new Set(fils.get(v))) {
+      const xa = X(v), ya = Y(v), xb = X(q), yb = Y(q), ym = ((+ya + +yb) / 2).toFixed(1);
+      s.push(`<path class="ar ${q === 5 ? "v5" : q === 3 ? "v3" : ""}${lignee(v) && lignee(q) ? " sgl" : pereLignee(v) && lignee(q) ? " sgo" : ""}" data-a="${v}" data-b="${q}" d="M${xa} ${ya}C${xa} ${ym} ${xb} ${ym} ${xb} ${yb}"/>`);
+    }
+  }
+  s.push('</g><g>');
+  const ordre = [...noeuds].sort((a, b) => (classe(a) ? 1 : 0) - (classe(b) ? 1 : 0));   // couleurs au-dessus
+  for (const v of ordre) s.push(`<circle class="nd ${classe(v)}${lignee(v) && v > 5 ? " lig" : pereLignee(v) ? " opl" : ""}" data-v="${v}" cx="${X(v)}" cy="${Y(v)}" r="${r(v)}"/>`);
+  for (const v of noeuds) if (etiquettes || v <= 5 || orphelin(v))
+    s.push(`<text class="et ${classe(v)} ${v <= 5 ? "feuille" : ""}" data-v="${v}" x="${(+X(v) + r(v) + 2).toFixed(1)}" y="${(+Y(v) - r(v) - 1).toFixed(1)}">${v}</text>`);
+  s.push('</g><g id="selection"></g><g>');
+  for (const v of noeuds) s.push(`<circle class="cible" data-v="${v}" cx="${X(v)}" cy="${Y(v)}" r="9"><title>${v}</title></circle>`);
+  s.push('</g>');
+  const svg = document.getElementById("graphe");
+  svg.setAttribute("width", larg); svg.setAttribute("height", haut); svg.setAttribute("viewBox", `0 0 ${larg} ${haut}`);
+  svg.innerHTML = s.join("");
+  svg.classList.toggle("lignees", document.getElementById("lignees").checked);
+  donnees.X = X; donnees.Y = Y;
+  const nbO = noeuds.filter(orphelin).length, nbS = noeuds.filter(v => v > 5 && sophie(v)).length;
+  const nbL = noeuds.filter(v => v > 5 && lignee(v)).length, nbP = noeuds.filter(v => v > 5 && pointe(v)).length;
+  const nbOL = noeuds.filter(pereLignee).length;
+  document.getElementById("chiffres").textContent =
+    `${fmt(noeuds.length)} premiers impairs · ${hmax + 1} couches · ${nbO} orphelin${nbO > 1 ? "s" : ""} (${(100 * nbO / noeuds.length).toFixed(1)} %) · ${fmt(nbS)} Sophie Germain au-delà de 5, dont ${nbL} dans les lignées (${nbP} pointe${nbP > 1 ? "s" : ""}) · ${nbOL} orphelin${nbOL > 1 ? "s" : ""} père${nbOL > 1 ? "s" : ""} de lignée · ${fmt(noeuds.filter(v => v > 5).length * 2)} arêtes`;
+}
+
+function choisir(v) {
+  const svg = document.getElementById("graphe"), { fils, L, parents, orphelin, hauteur, N } = donnees;
+  svg.querySelectorAll(".on, .parent").forEach(e => e.classList.remove("on", "parent"));
+  document.getElementById("selection").innerHTML = "";
+  choisi = v;
+  if (v == null) { svg.classList.remove("choix"); ecrirePanneau(null); return; }
+  // Arbre de v : ses descendants distincts, avec leur multiplicité
+  const mult = new Map([[v, 1]]), pile = [v], vus = new Set([v]);
+  const tri = [];
+  while (pile.length) { const w = pile.pop(); tri.push(w); if (w > 5) for (const q of fils.get(w)) if (!vus.has(q)) { vus.add(q); pile.push(q); } }
+  tri.sort((a, b) => b - a);
+  for (const w of tri) if (w > 5) for (const q of fils.get(w)) mult.set(q, (mult.get(q) ?? 0) + mult.get(w));
+  svg.classList.add("choix");
+  for (const w of vus) svg.querySelectorAll(`[data-v="${w}"]`).forEach(e => e.classList.add("on"));
+  svg.querySelectorAll(".ar").forEach(e => { if (vus.has(+e.dataset.a)) e.classList.add("on"); });
+  const ps = (parents.get(v) ?? []).filter(p => p <= N);
+  for (const p of ps) {
+    svg.querySelectorAll(`[data-v="${p}"]`).forEach(e => e.classList.add("parent"));
+    svg.querySelectorAll(`.ar[data-a="${p}"][data-b="${v}"]`).forEach(e => e.classList.add("parent"));
+  }
+  document.getElementById("selection").innerHTML = `<circle class="sel" cx="${donnees.X(v)}" cy="${donnees.Y(v)}" r="${v <= 5 ? 13 : 7}"/>`;
+  let noeudsArbre = 0; for (const m of mult.values()) noeudsArbre += m;
+  ecrirePanneau({ v, mult, noeudsArbre, distincts: vus.size, ps });
+  const cadre = document.getElementById("cadre"), cx = +donnees.X(v), cy = +donnees.Y(v);
+  if (cx < cadre.scrollLeft || cx > cadre.scrollLeft + cadre.clientWidth) cadre.scrollLeft = cx - cadre.clientWidth / 2;
+  if (cy < cadre.scrollTop || cy > cadre.scrollTop + cadre.clientHeight) cadre.scrollTop = cy - cadre.clientHeight / 2;
+}
+
+// Amène le nœud choisi dans la fenêtre : le cadre défile déjà dans choisir(), il reste à faire défiler la page
+// quand le nœud est sous le bord de l'écran (feuilles et petites hauteurs, en bas du graphe).
+function montrer(v) {
+  const c = document.querySelector("#selection circle"); if (!c) return;
+  const r = c.getBoundingClientRect(), marge = 24;
+  if (r.top < marge || r.bottom > innerHeight - marge)
+    scrollBy({ top: r.top - innerHeight / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+function ecrirePanneau(info) {
+  const el = document.getElementById("panneau");
+  if (!info) { el.innerHTML = `<p>Touchez un premier du graphe, ou tapez-en un dans « Aller à ».</p>`; return; }
+  const { fils, L, parents, orphelin, sophie, nbChemins, lignee, pointe, pereLignee, hauteur, N } = donnees, { v, mult, noeudsArbre, distincts, ps } = info;
+  const lien = p => `<button class="lien" data-aller="${p}">${p}</button>`;
+  const tousParents = parents.get(v) ?? [];
+  let html = `<h2>${v}${orphelin(v) ? '<span class="badge">orphelin</span>' : ""}${sophie(v) ? '<span class="badge sg">Sophie Germain</span>' : ""}${lignee(v) && v > 5 ? '<span class="badge lig">lignée</span>' : ""}</h2>`;
+  if (v <= 5) html += `<p>Feuille ${v} : ${v} − 1 = ${v - 1} n'est pas somme de deux premiers impairs. Elle apparaît dans ${fmt(tousParents.filter(p => p <= N).length)} décompositions de premiers jusqu'à ${fmt(N)}.</p>`;
+  else {
+    const [a, b] = fils.get(v);
+    html += `<p class="m">${v} = ${lien(a)} + ${lien(b)} + 1 · M = ${(v - 1) / 2}, L = ${L.get(v)} · hauteur ${hauteur.get(v)}</p>`;
+    html += `<p>Son arbre compte <span class="m">${fmt(noeudsArbre)}</span> nœuds pour <span class="m">${distincts}</span> premiers distincts, dont <span class="m">${mult.get(3) ?? 0}</span> feuille${(mult.get(3) ?? 0) > 1 ? "s" : ""} 3 et <span class="m">${mult.get(5) ?? 0}</span> feuille${(mult.get(5) ?? 0) > 1 ? "s" : ""} 5 (4α + 6β − 1 = ${4 * (mult.get(3) ?? 0) + 6 * (mult.get(5) ?? 0) - 1}).</p>`;
+    if (orphelin(v)) html += `<p>Aucun premier jusqu'à ${fmt(4 * N)} n'a ${v} pour fils.</p>`;
+    else html += `<p>Parents (jusqu'à ${fmt(4 * N)}) : ${tousParents.map(p => p <= N ? lien(p) : `<span class="m">${p}</span>`).join(", ")}${ps.length < tousParents.length ? " ; ceux au-delà de " + fmt(N) + " ne sont pas dessinés" : ""}. Arêtes en pointillés rouges sur le graphe.</p>`;
+  }
+  if (sophie(v)) html += `<p>Premier de Sophie Germain : 2·${v} + 1 = ${2 * v + 1 <= N ? lien(2 * v + 1) : `<span class="m">${2 * v + 1}</span>`} est premier, et ${2 * v + 1} = ${v} + ${v} + 1 avec L = 0. ${v} a donc toujours un parent : il ne peut pas être orphelin.</p>`;
+  if (lignee(v) && v > 3) {
+    // Un chemin jusqu'à 5, par le plus petit fils de la lignée
+    const etapes = [v];
+    while (etapes.at(-1) > 5) etapes.push(fils.get(etapes.at(-1)).find(lignee));
+    const n = nbChemins.get(v), pl = (parents.get(v) ?? []).filter(lignee);
+    const nom = p => p <= N ? lien(p) : `<span class="m">${p}</span>`;
+    if (v > 5) html += `<p>Lignée de Sophie Germain : ${v} descend jusqu'à 5 en ne passant que par des premiers de Sophie Germain, de <span class="m">${n}</span> façon${n > 1 ? "s" : ""}. Un chemin : ${etapes.map(nom).join(" → ")}.</p>`;
+    html += pl.length
+      ? `<p>Parents dans la lignée : ${pl.map(nom).join(", ")}.</p>`
+      : `<p>${v} est une pointe : aucun de ses parents jusqu'à ${fmt(4 * N)} n'est dans une lignée.</p>`;
+  } else if (sophie(v) && v > 5) {
+    const [a, b] = fils.get(v);
+    html += `<p>Pas de lignée : ni ${lien(a)} ni ${lien(b)} n'a de chemin de Sophie Germain jusqu'à une feuille.</p>`;
+  } else if (pereLignee(v)) {
+    const cs = [...new Set(fils.get(v))].filter(lignee);
+    html += `<p>Orphelin père de lignée : ${cs.map(lien).join(" et ")} ${cs.length > 1 ? "sont" : "est"} dans une lignée de Sophie Germain (pointillés dorés), mais ${v} n'est le fils d'aucun premier. ${v} n'est pas de Sophie Germain (2·${v} + 1 = ${2 * v + 1} est composé) : la lignée s'arrête sous lui.</p>`;
+  }
+  el.innerHTML = html;
+}
+
+function charger() {
+  donnees = calculer(+document.getElementById("borne").value);
+  dessiner();
+  const garde = choisi != null && choisi <= donnees.N && donnees.hauteur.has(choisi) ? choisi : 97;
+  choisir(garde);
+}
+
+document.getElementById("borne").addEventListener("change", charger);
+document.getElementById("lignees").addEventListener("change", e => document.getElementById("graphe").classList.toggle("lignees", e.target.checked));
+document.getElementById("graphe").addEventListener("click", e => {
+  const v = e.target.closest("[data-v]")?.dataset.v;
+  if (v) choisir(+v === choisi ? null : +v);
+});
+document.getElementById("panneau").addEventListener("click", e => { const p = e.target.dataset.aller; if (p) { choisir(+p); montrer(+p); } });
+// « Aller à » : on suit la frappe dès que le nombre tapé est un premier du graphe ; Entrée y ramène et signale en
+// plus un nombre invalide. Les espaces sont acceptés (« 1 627 »). Pas d'écoute de « change » : en quittant le
+// champ pour cliquer un lien du panneau, elle réécrirait le panneau et ferait perdre le clic.
+const cherche = document.getElementById("cherche");
+function allerA(signaler) {
+  const texte = cherche.value.replace(/\s/g, "");
+  if (!texte) return;
+  const v = /^\d+$/.test(texte) ? +texte : NaN;
+  if (donnees.hauteur.has(v)) { if (v !== choisi) choisir(v); montrer(v); }
+  else if (signaler) document.getElementById("panneau").innerHTML = `<p>${cherche.value.trim()} n'est pas un premier impair jusqu'à ${fmt(donnees.N)}. Choisissez un premier dans le graphe, ou augmentez la borne.</p>`;
+}
+cherche.addEventListener("input", () => allerA(false));
+cherche.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); allerA(true); } });
+let attente; window.addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(() => { const c = choisi; dessiner(); choisir(c); }, 150); });
+charger();
+</script>

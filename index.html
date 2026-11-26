@@ -1,4 +1,8 @@
-<title>Arbre global des premiers</title>
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Global tree of the primes</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -79,47 +83,50 @@ svg.choix .nd.parent, svg.choix .et.parent { opacity: 1; }
 .panneau .badge.sg { color: var(--jaune-encre); border-color: var(--jaune); background: color-mix(in srgb, var(--jaune) 18%, transparent); }
 .lien { color: var(--bleu); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; background: none; border: 0; padding: 0; font: inherit; }
 @media (prefers-reduced-motion: no-preference) { .ar, .nd, .et { transition: opacity 0.2s; } }
+.langues { font-size: 13px; color: var(--encre-2); margin: 0 0 6px; display: flex; gap: 14px; flex-wrap: wrap; }
+.langues a { color: var(--bleu); }
 </style>
 
 <div class="page">
   <header>
-    <h1>Arbre global des premiers</h1>
-    <p class="intro">Tous les arbres de décomposition centrée réunis en un seul : chaque premier figure une fois, relié à ses deux fils v = q₁ + q₂ + 1. Il est placé sur la couche de sa hauteur dans son propre arbre, les feuilles 3 et 5 en bas. Les premiers de Sophie Germain (2p + 1 premier) sont en jaune ; ils ne sont jamais orphelins. Les lignées de Sophie Germain relient en doré les premiers qui descendent jusqu'à 5 en ne passant que par des premiers de Sophie Germain ; ils sont entourés d'un anneau. Un orphelin cerclé d'or a un fils dans une lignée, relié par des pointillés dorés. Touchez un premier pour faire ressortir son arbre et ses parents.</p>
+    <p class="langues"><a href="fr/">Français</a><span>Nizar Montacer · <a href="https://doi.org/10.5281/zenodo.24245673">paper (Zenodo)</a></span></p>
+    <h1>Global tree of the primes</h1>
+    <p class="intro">All the trees of the centered decomposition merged into one: each prime appears once, linked to its two children, v = q₁ + q₂ + 1, where (q₁, q₂) is the most central partition of v − 1 into two primes. Each prime sits on the layer of its height in its own tree, with the leaves 3 and 5 at the bottom. Orphan primes, the child of no prime, are in red. Sophie Germain primes (2p + 1 prime) are in yellow; they are never orphans. Sophie Germain lineages link in gold the primes that go down to 5 through Sophie Germain primes only; these are ringed. An orphan ringed in gold has a child in a lineage, linked by gold dashes. Tap a prime to highlight its tree and its parents.</p>
   </header>
 
   <div class="commandes">
-    <label for="borne">Premiers jusqu'à
+    <label for="borne">Primes up to
       <select id="borne">
         <option value="200">200</option>
         <option value="500">500</option>
-        <option value="1000">1 000</option>
-        <option value="2000" selected>2 000</option>
-        <option value="5000">5 000</option>
+        <option value="1000">1,000</option>
+        <option value="2000" selected>2,000</option>
+        <option value="5000">5,000</option>
       </select>
     </label>
-    <label for="cherche">Aller à
+    <label for="cherche">Go to
       <input id="cherche" inputmode="numeric" placeholder="97" autocomplete="off">
     </label>
-    <label for="lignees"><input type="checkbox" id="lignees" checked> Lignées de Sophie Germain</label>
-    <div class="legende" aria-label="Légende">
-      <span><i style="--c: var(--rouge)"></i>orphelin</span>
+    <label for="lignees"><input type="checkbox" id="lignees" checked> Sophie Germain lineages</label>
+    <div class="legende" aria-label="Legend">
+      <span><i style="--c: var(--rouge)"></i>orphan</span>
       <span><i style="--c: var(--jaune); box-shadow: 0 0 0 0.6px var(--jaune-encre)"></i>Sophie Germain</span>
-      <span><i style="--c: var(--jaune); box-shadow: 0 0 0 1.8px var(--jaune-encre); width: 18px; height: 3px; border-radius: 2px; background: var(--jaune-trait)"></i>lignée de Sophie Germain</span>
-      <span><i style="--c: var(--rouge); box-shadow: 0 0 0 1.8px var(--jaune-encre)"></i>orphelin père de lignée</span>
-      <span><i style="--c: var(--vert)"></i>feuille 5</span>
-      <span><i style="--c: var(--bleu)"></i>feuille 3</span>
-      <span><i style="--c: var(--encre-2)"></i>autre premier</span>
+      <span><i style="--c: var(--jaune); box-shadow: 0 0 0 1.8px var(--jaune-encre); width: 18px; height: 3px; border-radius: 2px; background: var(--jaune-trait)"></i>Sophie Germain lineage</span>
+      <span><i style="--c: var(--rouge); box-shadow: 0 0 0 1.8px var(--jaune-encre)"></i>orphan parent of a lineage</span>
+      <span><i style="--c: var(--vert)"></i>leaf 5</span>
+      <span><i style="--c: var(--bleu)"></i>leaf 3</span>
+      <span><i style="--c: var(--encre-2)"></i>other prime</span>
     </div>
   </div>
   <div class="chiffres" id="chiffres"></div>
 
-  <div class="cadre" id="cadre"><svg id="graphe" role="img" aria-label="Arbre global des premiers"></svg></div>
+  <div class="cadre" id="cadre"><svg id="graphe" role="img" aria-label="Global tree of the primes"></svg></div>
 
   <div class="panneau" id="panneau" aria-live="polite"></div>
 </div>
 
 <script>
-const fmt = n => n.toLocaleString("fr-FR");
+const fmt = n => n.toLocaleString("en-US");
 let donnees = null, choisi = null;
 
 function calculer(N) {
@@ -206,7 +213,7 @@ function dessiner() {
   const nbL = noeuds.filter(v => v > 5 && lignee(v)).length, nbP = noeuds.filter(v => v > 5 && pointe(v)).length;
   const nbOL = noeuds.filter(pereLignee).length;
   document.getElementById("chiffres").textContent =
-    `${fmt(noeuds.length)} premiers impairs · ${hmax + 1} couches · ${nbO} orphelin${nbO > 1 ? "s" : ""} (${(100 * nbO / noeuds.length).toFixed(1)} %) · ${fmt(nbS)} Sophie Germain au-delà de 5, dont ${nbL} dans les lignées (${nbP} pointe${nbP > 1 ? "s" : ""}) · ${nbOL} orphelin${nbOL > 1 ? "s" : ""} père${nbOL > 1 ? "s" : ""} de lignée · ${fmt(noeuds.filter(v => v > 5).length * 2)} arêtes`;
+    `${fmt(noeuds.length)} odd primes · ${hmax + 1} layers · ${nbO} orphan${nbO !== 1 ? "s" : ""} (${(100 * nbO / noeuds.length).toFixed(1)}%) · ${fmt(nbS)} Sophie Germain primes above 5, ${nbL} of them in lineages (${nbP} tip${nbP !== 1 ? "s" : ""}) · ${nbOL} orphan parent${nbOL !== 1 ? "s" : ""} of a lineage · ${fmt(noeuds.filter(v => v > 5).length * 2)} edges`;
 }
 
 function choisir(v) {
@@ -248,36 +255,36 @@ function montrer(v) {
 
 function ecrirePanneau(info) {
   const el = document.getElementById("panneau");
-  if (!info) { el.innerHTML = `<p>Touchez un premier du graphe, ou tapez-en un dans « Aller à ».</p>`; return; }
+  if (!info) { el.innerHTML = `<p>Tap a prime in the graph, or type one in “Go to”.</p>`; return; }
   const { fils, L, parents, orphelin, sophie, nbChemins, lignee, pointe, pereLignee, hauteur, N } = donnees, { v, mult, noeudsArbre, distincts, ps } = info;
   const lien = p => `<button class="lien" data-aller="${p}">${p}</button>`;
   const tousParents = parents.get(v) ?? [];
-  let html = `<h2>${v}${orphelin(v) ? '<span class="badge">orphelin</span>' : ""}${sophie(v) ? '<span class="badge sg">Sophie Germain</span>' : ""}${lignee(v) && v > 5 ? '<span class="badge lig">lignée</span>' : ""}</h2>`;
-  if (v <= 5) html += `<p>Feuille ${v} : ${v} − 1 = ${v - 1} n'est pas somme de deux premiers impairs. Elle apparaît dans ${fmt(tousParents.filter(p => p <= N).length)} décompositions de premiers jusqu'à ${fmt(N)}.</p>`;
+  let html = `<h2>${v}${orphelin(v) ? '<span class="badge">orphan</span>' : ""}${sophie(v) ? '<span class="badge sg">Sophie Germain</span>' : ""}${lignee(v) && v > 5 ? '<span class="badge lig">lineage</span>' : ""}</h2>`;
+  if (v <= 5) html += `<p>Leaf ${v}: ${v} − 1 = ${v - 1} is not a sum of two odd primes. It appears in ${fmt(tousParents.filter(p => p <= N).length)} decompositions of primes up to ${fmt(N)}.</p>`;
   else {
     const [a, b] = fils.get(v);
-    html += `<p class="m">${v} = ${lien(a)} + ${lien(b)} + 1 · M = ${(v - 1) / 2}, L = ${L.get(v)} · hauteur ${hauteur.get(v)}</p>`;
-    html += `<p>Son arbre compte <span class="m">${fmt(noeudsArbre)}</span> nœuds pour <span class="m">${distincts}</span> premiers distincts, dont <span class="m">${mult.get(3) ?? 0}</span> feuille${(mult.get(3) ?? 0) > 1 ? "s" : ""} 3 et <span class="m">${mult.get(5) ?? 0}</span> feuille${(mult.get(5) ?? 0) > 1 ? "s" : ""} 5 (4α + 6β − 1 = ${4 * (mult.get(3) ?? 0) + 6 * (mult.get(5) ?? 0) - 1}).</p>`;
-    if (orphelin(v)) html += `<p>Aucun premier jusqu'à ${fmt(4 * N)} n'a ${v} pour fils.</p>`;
-    else html += `<p>Parents (jusqu'à ${fmt(4 * N)}) : ${tousParents.map(p => p <= N ? lien(p) : `<span class="m">${p}</span>`).join(", ")}${ps.length < tousParents.length ? " ; ceux au-delà de " + fmt(N) + " ne sont pas dessinés" : ""}. Arêtes en pointillés rouges sur le graphe.</p>`;
+    html += `<p class="m">${v} = ${lien(a)} + ${lien(b)} + 1 · M = ${(v - 1) / 2}, L = ${L.get(v)} · height ${hauteur.get(v)}</p>`;
+    html += `<p>Its tree has <span class="m">${fmt(noeudsArbre)}</span> nodes for <span class="m">${distincts}</span> distinct primes, including <span class="m">${mult.get(3) ?? 0}</span> lea${(mult.get(3) ?? 0) > 1 ? "ves" : "f"} 3 and <span class="m">${mult.get(5) ?? 0}</span> lea${(mult.get(5) ?? 0) > 1 ? "ves" : "f"} 5 (4α + 6β − 1 = ${4 * (mult.get(3) ?? 0) + 6 * (mult.get(5) ?? 0) - 1}).</p>`;
+    if (orphelin(v)) html += `<p>No prime up to ${fmt(4 * N)} has ${v} as a child.</p>`;
+    else html += `<p>Parents (up to ${fmt(4 * N)}): ${tousParents.map(p => p <= N ? lien(p) : `<span class="m">${p}</span>`).join(", ")}${ps.length < tousParents.length ? "; those above " + fmt(N) + " are not drawn" : ""}. Red dashed edges in the graph.</p>`;
   }
-  if (sophie(v)) html += `<p>Premier de Sophie Germain : 2·${v} + 1 = ${2 * v + 1 <= N ? lien(2 * v + 1) : `<span class="m">${2 * v + 1}</span>`} est premier, et ${2 * v + 1} = ${v} + ${v} + 1 avec L = 0. ${v} a donc toujours un parent : il ne peut pas être orphelin.</p>`;
+  if (sophie(v)) html += `<p>Sophie Germain prime: 2·${v} + 1 = ${2 * v + 1 <= N ? lien(2 * v + 1) : `<span class="m">${2 * v + 1}</span>`} is prime, and ${2 * v + 1} = ${v} + ${v} + 1 with L = 0. So ${v} always has a parent: it cannot be an orphan.</p>`;
   if (lignee(v) && v > 3) {
     // Un chemin jusqu'à 5, par le plus petit fils de la lignée
     const etapes = [v];
     while (etapes.at(-1) > 5) etapes.push(fils.get(etapes.at(-1)).find(lignee));
     const n = nbChemins.get(v), pl = (parents.get(v) ?? []).filter(lignee);
     const nom = p => p <= N ? lien(p) : `<span class="m">${p}</span>`;
-    if (v > 5) html += `<p>Lignée de Sophie Germain : ${v} descend jusqu'à 5 en ne passant que par des premiers de Sophie Germain, de <span class="m">${n}</span> façon${n > 1 ? "s" : ""}. Un chemin : ${etapes.map(nom).join(" → ")}.</p>`;
+    if (v > 5) html += `<p>Sophie Germain lineage: ${v} goes down to 5 through Sophie Germain primes only, in <span class="m">${n}</span> way${n > 1 ? "s" : ""}. One path: ${etapes.map(nom).join(" → ")}.</p>`;
     html += pl.length
-      ? `<p>Parents dans la lignée : ${pl.map(nom).join(", ")}.</p>`
-      : `<p>${v} est une pointe : aucun de ses parents jusqu'à ${fmt(4 * N)} n'est dans une lignée.</p>`;
+      ? `<p>Parents in the lineage: ${pl.map(nom).join(", ")}.</p>`
+      : `<p>${v} is a tip: none of its parents up to ${fmt(4 * N)} is in a lineage.</p>`;
   } else if (sophie(v) && v > 5) {
     const [a, b] = fils.get(v);
-    html += `<p>Pas de lignée : ni ${lien(a)} ni ${lien(b)} n'a de chemin de Sophie Germain jusqu'à une feuille.</p>`;
+    html += `<p>No lineage: neither ${lien(a)} nor ${lien(b)} has a Sophie Germain path down to a leaf.</p>`;
   } else if (pereLignee(v)) {
     const cs = [...new Set(fils.get(v))].filter(lignee);
-    html += `<p>Orphelin père de lignée : ${cs.map(lien).join(" et ")} ${cs.length > 1 ? "sont" : "est"} dans une lignée de Sophie Germain (pointillés dorés), mais ${v} n'est le fils d'aucun premier. ${v} n'est pas de Sophie Germain (2·${v} + 1 = ${2 * v + 1} est composé) : la lignée s'arrête sous lui.</p>`;
+    html += `<p>Orphan parent of a lineage: ${cs.map(lien).join(" and ")} ${cs.length > 1 ? "are" : "is"} in a Sophie Germain lineage (gold dashes), but ${v} is the child of no prime. ${v} is not a Sophie Germain prime (2·${v} + 1 = ${2 * v + 1} is composite): the lineage stops below it.</p>`;
   }
   el.innerHTML = html;
 }
@@ -305,7 +312,7 @@ function allerA(signaler) {
   if (!texte) return;
   const v = /^\d+$/.test(texte) ? +texte : NaN;
   if (donnees.hauteur.has(v)) { if (v !== choisi) choisir(v); montrer(v); }
-  else if (signaler) document.getElementById("panneau").innerHTML = `<p>${cherche.value.trim()} n'est pas un premier impair jusqu'à ${fmt(donnees.N)}. Choisissez un premier dans le graphe, ou augmentez la borne.</p>`;
+  else if (signaler) document.getElementById("panneau").innerHTML = `<p>${cherche.value.trim()} is not an odd prime up to ${fmt(donnees.N)}. Choose a prime in the graph, or raise the bound.</p>`;
 }
 cherche.addEventListener("input", () => allerA(false));
 cherche.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); allerA(true); } });
